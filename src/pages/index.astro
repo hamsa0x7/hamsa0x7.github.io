@@ -1,16 +1,213 @@
 ---
 ---
-
+<!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hamsa0x7</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: #d8ecfa;
+        color: #102033;
+      }
+
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.56);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, 0.65);
+        box-shadow: 0 10px 32px rgba(10, 28, 60, 0.14);
+        z-index: 10;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .hud {
+          background: rgba(12, 24, 58, 0.58);
+          border-color: rgba(120, 235, 255, 0.28);
+          box-shadow: 0 12px 36px rgba(0, 8, 28, 0.45);
+        }
+      }
+
+      .btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 8px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.45);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .hud {
+          color: #eaf7ff;
+        }
+        .btn:hover {
+          background: rgba(120, 235, 255, 0.16);
+        }
+      }
+
+      .btn.active {
+        background: #0d2147;
+        color: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .btn.active {
+          background: #6bf0ff;
+          color: #071530;
+        }
+      }
+
+      .btn-primary {
+        background: #0d2147;
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: #173673;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .btn-primary {
+          background: #6bf0ff;
+          color: #071530;
+        }
+        .btn-primary:hover {
+          background: #9ef6ff;
+        }
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.45;
+      }
+
+      .dot.live {
+        background: #00e6a8;
+        opacity: 1;
+        box-shadow: 0 0 10px #00e6a8;
+      }
+
+      .divider {
+        width: 1px;
+        height: 18px;
+        background: currentColor;
+        opacity: 0.18;
+        margin: 0 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage"></main>
+
+    <nav class="hud" aria-label="Mirror controls">
+      <a class="btn" href="https://github.com/hamsa0x7" aria-label="Back to GitHub">←</a>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="cam-btn" class="btn btn-primary" type="button">
+        <span id="cam-dot" class="dot"></span>
+        <span id="cam-label">MIRROR</span>
+      </button>
+      <span class="divider" aria-hidden="true"></span>
+      <button class="btn mode-btn active" data-mode="chrome" type="button">CHROME</button>
+      <button class="btn mode-btn" data-mode="glass" type="button">GLASS</button>
+      <button class="btn mode-btn" data-mode="prism" type="button">PRISM</button>
+    </nav>
+
+    <script>
+      import { mountMirrorScene, type MirrorMode } from '../lib/mirror-scene';
+
+      const stage = document.getElementById('stage')!;
+      const camBtn = document.getElementById('cam-btn')!;
+      const camDot = document.getElementById('cam-dot')!;
+      const camLabel = document.getElementById('cam-label')!;
+      const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-btn'));
+
+      let active = false;
+
+      const controller = mountMirrorScene(stage, {
+        onStatus(status) {
+          if (status === 'loading') {
+            camLabel.textContent = 'CALIBRATING';
+            camDot.classList.remove('live');
+          } else if (status === 'live') {
+            active = true;
+            camLabel.textContent = 'LIVE';
+            camDot.classList.add('live');
+          } else if (status === 'denied') {
+            active = false;
+            camLabel.textContent = 'POINTER';
+            camDot.classList.remove('live');
+          } else {
+            active = false;
+            camLabel.textContent = 'MIRROR';
+            camDot.classList.remove('live');
+          }
+        },
+      });
+
+      camBtn.addEventListener('click', () => {
+        if (active) {
+          controller.disableCamera();
+        } else {
+          void controller.enableCamera();
+        }
+      });
+
+      for (const btn of modeButtons) {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.mode as MirrorMode;
+          controller.setMode(mode);
+          for (const b of modeButtons) b.classList.toggle('active', b === btn);
+        });
+      }
+
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', (e) => controller.setTheme(e.matches));
+    </script>
+  </body>
 </html>

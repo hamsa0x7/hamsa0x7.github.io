@@ -12,6 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.13"
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "@types/three": "^0.187.0",
+    "astro": "^7.4.13",
+    "three": "^0.187.0"
   }
 }
